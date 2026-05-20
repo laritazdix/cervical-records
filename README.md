@@ -15,14 +15,14 @@
 
 ### 方式一：直接在线使用
 
-打开：https://diazepam888.github.io/cervical-records/
+打开：https://laritazdix.github.io/cervical-records/
 
 手机浏览器打开后，点击「添加到主屏幕」即可像 App 一样使用。
 
 ### 方式二：下载源码本地运行
 
 ```bash
-git clone https://github.com/diazepam888/cervical-records.git
+git clone https://github.com/laritazdix/cervical-records.git
 # 用任意 HTTP 服务器打开 index.html 即可
 ```
 
