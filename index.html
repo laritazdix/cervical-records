@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7c3aed">
+  <title>筛查记录 | 宫颈健康管理</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+
+    <header class="app-header">
+      <div class="header-content">
+        <h1>筛查记录</h1>
+        <p class="header-sub">宫颈健康·个人档案</p>
+      </div>
+      <button class="add-btn" id="open-add-modal" aria-label="添加记录">＋ 添加记录</button>
+    </header>
+
+    <!-- 统计数字卡 + 操作 -->
+    <section class="viz-section hidden" id="viz-section">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-value" id="stat-total">0</span>
+          <span class="stat-label">总记录次数</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-years">—</span>
+          <span class="stat-label">随访时长</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-latest">—</span>
+          <span class="stat-label">最近类型</span>
+        </div>
+      </div>
+      <button class="copy-doctor-btn" id="copy-summary" type="button">
+        📋 复制完整记录给医生
+      </button>
+    </section>
+
+    <!-- 统一时间轴 -->
+    <section class="timeline-section">
+      <div class="section-header">
+        <h2>检查记录</h2>
+        <span class="record-count" id="record-count">0 条记录</span>
+      </div>
+      <div id="timeline-list" class="timeline-list empty-state">
+        <div class="empty-icon">📋</div>
+        <p>还没有记录</p>
+        <p class="empty-hint">点击右上角"添加记录"开始</p>
+      </div>
+    </section>
+
+    <!-- 底部免责声明 -->
+    <footer class="app-footer">
+      <p>本工具仅用于整理个人检查记录，不提供任何医疗建议或结果解读。</p>
+      <p>数据仅保存在本设备，不上传，不共享。</p>
+    </footer>
+
+  </div>
+
+  <!-- 添加记录弹窗 -->
+  <div class="modal-overlay hidden" id="modal-overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">添加检查记录</h2>
+        <button class="modal-close" id="close-modal" aria-label="关闭">✕</button>
+      </div>
+
+      <form id="record-form" class="record-form" novalidate>
+        <input type="hidden" id="edit-id">
+
+        <!-- 检查类型 -->
+        <div class="form-group">
+          <label class="form-label">检查类型 <span class="required">*</span></label>
+          <div class="segmented segmented-wrap" role="tablist">
+            <button type="button" class="segment is-active" data-type="TCT">TCT</button>
+            <button type="button" class="segment" data-type="HPV">HPV</button>
+            <button type="button" class="segment" data-type="阴道镜">阴道镜</button>
+            <button type="button" class="segment" data-type="综合">综合</button>
+            <button type="button" class="segment" data-type="手术">手术</button>
+            <button type="button" class="segment" data-type="疫苗">疫苗</button>
+            <button type="button" class="segment" data-type="随访">随访</button>
+          </div>
+          <input type="hidden" id="check-type" value="TCT">
+        </div>
+
+        <!-- 检查日期 -->
+        <div class="form-group">
+          <label class="form-label" for="check-date">检查日期 <span class="required">*</span></label>
+          <input type="date" id="check-date" class="form-input" required>
+        </div>
+
+        <!-- 医院 -->
+        <div class="form-group">
+          <label class="form-label" for="hospital">医院名称</label>
+          <input type="text" id="hospital" class="form-input" placeholder="例如：北京妇产医院">
+        </div>
+
+        <!-- TCT结果 -->
+        <div class="form-panel" id="panel-TCT">
+          <div class="form-group">
+            <label class="form-label" for="tct-result">TCT 结果</label>
+            <select id="tct-result" class="form-select">
+              <option value="">请选择</option>
+              <option value="阴性（NILM）">阴性（NILM）</option>
+              <option value="ASC-US">ASC-US（非典型鳞状细胞，意义不明）</option>
+              <option value="ASC-H">ASC-H（非典型鳞状细胞，不除外高级别）</option>
+              <option value="LSIL">LSIL（低级别鳞状上皮内病变）</option>
+              <option value="HSIL">HSIL（高级别鳞状上皮内病变）</option>
+              <option value="AGC">AGC（非典型腺细胞）</option>
+              <option value="鳞状细胞癌">鳞状细胞癌</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- HPV结果 -->
+        <div class="form-panel hidden" id="panel-HPV">
+          <div class="form-group">
+            <label class="form-label">HPV 16型</label>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv16" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv16" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv16" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">HPV 18型</label>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv18" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv18" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv18" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">其他高危型</label>
+            <p class="form-hint">包括：31、33、35、39、45、51、52、56、58、59、66、68 型</p>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv-hr" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv-hr" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv-hr" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">低危型</label>
+            <p class="form-hint">包括：6、11、40、42、43、44、54、61、72、81 型（常见 6/11 型，与尖锐湿疣相关，不引起宫颈癌）</p>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv-lr" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv-lr" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv-lr" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hpv-specific">具体分型（选填）</label>
+            <input type="text" id="hpv-specific" class="form-input" placeholder="例如：52型阳性、58型阳性">
+          </div>
+        </div>
+
+        <!-- 阴道镜/病理结果 -->
+        <div class="form-panel hidden" id="panel-阴道镜">
+          <div class="form-group">
+            <label class="form-label" for="colpo-result">阴道镜/病理结果</label>
+            <select id="colpo-result" class="form-select">
+              <option value="">请选择</option>
+              <option value="正常">正常</option>
+              <option value="CIN1（低级别病变）">CIN1（低级别病变）</option>
+              <option value="CIN2（中级别病变）">CIN2（中级别病变）</option>
+              <option value="CIN3（高级别病变）">CIN3（高级别病变）</option>
+              <option value="原位癌（CIS）">原位癌（CIS）</option>
+              <option value="浸润癌">浸润癌</option>
+              <option value="未见异常">未见异常</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="colpo-note">阴道镜所见（选填）</label>
+            <input type="text" id="colpo-note" class="form-input" placeholder="例如：转化区完全可见，白色上皮">
+          </div>
+        </div>
+
+        <!-- 综合（TCT+HPV都填） -->
+        <div class="form-panel hidden" id="panel-综合">
+          <div class="form-group">
+            <label class="form-label" for="tct-result-combo">TCT 结果</label>
+            <select id="tct-result-combo" class="form-select">
+              <option value="">请选择</option>
+              <option value="阴性（NILM）">阴性（NILM）</option>
+              <option value="ASC-US">ASC-US</option>
+              <option value="ASC-H">ASC-H</option>
+              <option value="LSIL">LSIL</option>
+              <option value="HSIL">HSIL</option>
+              <option value="AGC">AGC</option>
+              <option value="鳞状细胞癌">鳞状细胞癌</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">HPV 16型</label>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv16c" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv16c" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv16c" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">HPV 18型</label>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv18c" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv18c" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv18c" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">其他高危型</label>
+            <p class="form-hint">包括：31、33、35、39、45、51、52、56、58、59、66、68 型</p>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="hpv-hrc" value="阳性"> 阳性</label>
+              <label class="radio-label"><input type="radio" name="hpv-hrc" value="阴性" checked> 阴性</label>
+              <label class="radio-label"><input type="radio" name="hpv-hrc" value="未检测"> 未检测</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hpv-specific-combo">具体分型（选填）</label>
+            <input type="text" id="hpv-specific-combo" class="form-input" placeholder="例如：52型阳性">
+          </div>
+        </div>
+
+        <!-- 手术记录 -->
+        <div class="form-panel hidden" id="panel-手术">
+          <div class="form-group">
+            <label class="form-label" for="surgery-type">手术类型</label>
+            <select id="surgery-type" class="form-select">
+              <option value="">请选择</option>
+              <option value="LEEP锥切">LEEP锥切</option>
+              <option value="冷刀锥切（CKC）">冷刀锥切（CKC）</option>
+              <option value="全子宫切除">全子宫切除</option>
+              <option value="次全子宫切除">次全子宫切除</option>
+              <option value="宫颈激光治疗">宫颈激光治疗</option>
+              <option value="宫颈冷冻治疗">宫颈冷冻治疗</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="surgery-margin">切缘状态</label>
+            <select id="surgery-margin" class="form-select">
+              <option value="">请选择</option>
+              <option value="切缘阴性（干净）">切缘阴性（干净）</option>
+              <option value="切缘阳性（有残留）">切缘阳性（有残留）</option>
+              <option value="切缘不确定">切缘不确定</option>
+              <option value="未报告">未报告</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="surgery-pathology">术后病理结果</label>
+            <select id="surgery-pathology" class="form-select">
+              <option value="">请选择</option>
+              <option value="CIN1">CIN1</option>
+              <option value="CIN2">CIN2</option>
+              <option value="CIN3">CIN3</option>
+              <option value="原位癌（CIS）">原位癌（CIS）</option>
+              <option value="浸润癌">浸润癌</option>
+              <option value="未见异常">未见异常</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 疫苗记录 -->
+        <div class="form-panel hidden" id="panel-疫苗">
+          <div class="form-group">
+            <label class="form-label" for="vaccine-type">疫苗类型</label>
+            <select id="vaccine-type" class="form-select">
+              <option value="">请选择</option>
+              <option value="二价（HPV 16/18型）">二价（HPV 16/18型）</option>
+              <option value="四价（HPV 6/11/16/18型）">四价（HPV 6/11/16/18型）</option>
+              <option value="九价（HPV 6/11/16/18/31/33/45/52/58型）">九价（HPV 6/11/16/18/31/33/45/52/58型）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vaccine-dose">第几针</label>
+            <select id="vaccine-dose" class="form-select">
+              <option value="">请选择</option>
+              <option value="第1针">第1针</option>
+              <option value="第2针">第2针</option>
+              <option value="第3针">第3针</option>
+              <option value="全程接种完成">全程接种完成</option>
+            </select>
+          </div>
+          <p class="form-hint">二价/四价共3针；九价共3针（0、2、6个月）。接种前无需检测HPV，接种后不影响已有感染。</p>
+        </div>
+
+        <!-- 随访计划 -->
+        <div class="form-panel hidden" id="panel-随访">
+          <div class="form-group">
+            <label class="form-label" for="followup-date">下次复查日期</label>
+            <input type="date" id="followup-date" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="followup-plan">医生随访建议</label>
+            <select id="followup-plan" class="form-select">
+              <option value="">请选择</option>
+              <option value="3个月后复查">3个月后复查</option>
+              <option value="6个月后复查">6个月后复查</option>
+              <option value="1年后复查">1年后复查</option>
+              <option value="3年后复查">3年后复查</option>
+              <option value="5年后复查">5年后复查</option>
+              <option value="转诊阴道镜">转诊阴道镜</option>
+              <option value="建议手术治疗">建议手术治疗</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="followup-doctor">就诊医生备注</label>
+            <textarea id="followup-doctor" class="form-textarea" rows="3" placeholder="例如：医生说HPV高危型持续阳性，建议6个月后复查TCT+HPV；若TCT异常则转诊阴道镜"></textarea>
+          </div>
+        </div>
+
+        <!-- 备注 -->
+        <div class="form-group">
+          <label class="form-label" for="record-note">备注</label>
+          <textarea id="record-note" class="form-textarea" rows="2" placeholder="例如：复查后结果，医生建议6个月随访"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" id="cancel-form">取消</button>
+          <button type="submit" class="btn-save">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 删除确认弹窗 -->
+  <div class="modal-overlay hidden" id="delete-overlay">
+    <div class="modal modal-sm">
+      <p class="delete-confirm-text">确定删除这条记录吗？</p>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" id="cancel-delete">取消</button>
+        <button type="button" class="btn-danger" id="confirm-delete">删除</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
